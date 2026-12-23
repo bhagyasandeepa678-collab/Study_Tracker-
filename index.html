@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MY STUDY TRACKER</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            bgDeep: '#0b1014',
+            surface: '#12191f',
+            surfaceHover: '#172028',
+            borderSubtle: '#1f2a33',
+            emeraldAccent: '#10b981',
+            emeraldBright: '#22c55e',
+            slateMuted: '#94a3b8',
+            crispWhite: '#f8fafc',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b1014;
+      background-image: radial-gradient(
+        circle at 50% -10%,
+        rgba(16, 185, 129, 0.14) 0%,
+        rgba(11, 16, 20, 0) 45%
+      );
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom range slider styling */
+    input[type='range'].study-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #1f2a33;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range'].study-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 3px solid #0b1014;
+      box-shadow: 0 0 0 2px #22c55e, 0 2px 10px rgba(34, 197, 94, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].study-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type='range'].study-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 3px solid #0b1014;
+      box-shadow: 0 0 0 2px #22c55e, 0 2px 10px rgba(34, 197, 94, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    /* Subtle fade-in for modal */
+    @keyframes fadeInScale {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .modal-animate {
+      animation: fadeInScale 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Main Mobile-First Container -->
+  <main class="mx-auto w-full max-w-md sm:max-w-lg px-4 py-6 sm:py-8 space-y-5">
+    
+    <!-- 1. Header -->
+    <header class="flex items-center gap-4 pt-1 pb-2">
+      <!-- Rounded-square dark green badge with lightning bolt SVG -->
+      <div
+        class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-950/70 border border-emerald-500/20 shadow-lg shadow-emerald-950/40"
+        aria-hidden="true"
+      >
+        <svg
+          class="h-7 w-7 text-emerald-400"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-wide text-crispWhite uppercase leading-tight">
+          MY STUDY TRACKER
+        </h1>
+        <p class="text-sm text-slateMuted mt-0.5">
+          Small steps. Consistent progress.
+        </p>
+      </div>
+    </header>
+
+    <!-- 2. Summary Cards (2-column grid) -->
+    <section class="grid grid-cols-2 gap-3.5" aria-label="Study Summary">
+      <!-- Card 1: Total study hours -->
+      <div class="rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 shadow-md">
+        <div id="totalHoursValue" class="text-3xl sm:text-4xl font-bold text-emeraldBright tracking-tight">
+          6 h
+        </div>
+        <div class="text-xs sm:text-sm text-slateMuted mt-1.5 font-medium">
+          Total study hours
+        </div>
+      </div>
+
+      <!-- Card 2: Days recorded -->
+      <div class="rounded-2xl bg-surface border border-borderSubtle p-4 sm:p-5 shadow-md">
+        <div id="daysRecordedValue" class="text-3xl sm:text-4xl font-bold text-emeraldBright tracking-tight">
+          1 / 31
+        </div>
+        <div class="text-xs sm:text-sm text-slateMuted mt-1.5 font-medium">
+          Days recorded
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Monthly Study Graph Card -->
+    <section class="rounded-3xl bg-surface border border-borderSubtle p-4 sm:p-5 shadow-lg space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-crispWhite tracking-tight">
+          Monthly study graph
+        </h2>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-3 py-1 text-[11px] font-semibold tracking-wider text-emerald-400 uppercase whitespace-nowrap">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          LIVE LINE GRAPH
+        </span>
+      </div>
+
+      <!-- Chart Container -->
+      <div class="rounded-2xl bg-[#0e1419] border border-borderSubtle/80 p-3 sm:p-4">
+        <div class="relative w-full h-56 sm:h-64">
+          <canvas id="studyChart"></canvas>
+        </div>
+        <p class="text-center text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] text-slateMuted uppercase mt-2">
+          DAYS OF THE MONTH
+        </p>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slateMuted leading-relaxed">
+        Select a day below and set the number of hours. The line updates automatically.
+      </p>
+    </section>
+
+    <!-- 4. Select a Day Card -->
+    <section class="rounded-3xl bg-surface border border-borderSubtle p-4 sm:p-5 shadow-lg space-y-5">
+      <!-- Top Row -->
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-crispWhite tracking-tight">
+          Select a day
+        </h2>
+        <span
+          id="selectedDayBadge"
+          class="rounded-full border border-emerald-500/40 bg-emerald-950/60 px-3.5 py-1 text-xs font-bold tracking-wider text-emerald-400 uppercase"
+        >
+          DAY 01
+        </span>
+      </div>
+
+      <!-- Interactive Day Editor -->
+      <div class="rounded-2xl bg-[#0e1419] border border-borderSubtle/90 p-4 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <label for="hoursInput" class="block text-xs font-medium text-slateMuted uppercase tracking-wider">
+              Study Hours
+            </label>
+            <div class="text-xs text-slate-500 mt-0.5" id="editorDayLabel">
+              Editing Day 01
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input
+              id="hoursInput"
+              type="number"
+              min="0"
+              max="24"
+              step="0.5"
+              value="6"
+              class="w-20 rounded-xl bg-surface border border-borderSubtle px-3 py-2 text-center text-base font-bold text-crispWhite focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            />
+            <span class="text-sm font-semibold text-slateMuted">h</span>
+          </div>
+        </div>
+
+        <!-- Smooth Range Slider -->
+        <div class="space-y-1.5">
+          <input
+            id="hoursSlider"
+            type="range"
+            min="0"
+            max="24"
+            step="0.5"
+            value="6"
+            class="study-slider"
+          />
+          <div class="flex justify-between text-[11px] font-medium text-slate-500">
+            <span>0h</span>
+            <span>6h</span>
+            <span>12h</span>
+            <span>18h</span>
+            <span>24h</span>
+          </div>
+        </div>
+
+        <!-- Quick Preset Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-preset="0" class="preset-btn flex-1 min-w-[44px] rounded-xl border border-borderSubtle bg-surface py-2 text-xs font-semibold text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95 transition">
+            0h
+          </button>
+          <button type="button" data-preset="2" class="preset-btn flex-1 min-w-[44px] rounded-xl border border-borderSubtle bg-surface py-2 text-xs font-semibold text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95 transition">
+            2h
+          </button>
+          <button type="button" data-preset="4" class="preset-btn flex-1 min-w-[44px] rounded-xl border border-borderSubtle bg-surface py-2 text-xs font-semibold text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95 transition">
+            4h
+          </button>
+          <button type="button" data-preset="6" class="preset-btn flex-1 min-w-[44px] rounded-xl border border-borderSubtle bg-surface py-2 text-xs font-semibold text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95 transition">
+            6h
+          </button>
+          <button type="button" data-preset="8" class="preset-btn flex-1 min-w-[44px] rounded-xl border border-borderSubtle bg-surface py-2 text-xs font-semibold text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95 transition">
+            8h
+          </button>
+        </div>
+
+        <!-- Save & Clear Buttons -->
+        <div class="grid grid-cols-3 gap-2.5 pt-1">
+          <button
+            id="saveHoursBtn"
+            type="button"
+            class="col-span-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] font-bold text-sm py-2.5 px-4 shadow-md shadow-emerald-950/50 active:scale-[0.98] transition"
+          >
+            Save Hours
+          </button>
+          <button
+            id="clearDayBtn"
+            type="button"
+            class="rounded-xl border border-borderSubtle bg-surface hover:bg-surfaceHover text-slate-300 font-semibold text-sm py-2.5 px-3 active:scale-[0.98] transition"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- 7-Column Day Grid (01 - 31) -->
+      <div id="daysGrid" class="grid grid-cols-7 gap-2" role="grid" aria-label="Days of the month">
+        <!-- Buttons injected via JavaScript -->
+      </div>
+    </section>
+
+    <!-- Footer & Reset Month Button -->
+    <footer class="flex flex-col items-center gap-3 pt-2 pb-6">
+      <button
+        id="resetMonthBtn"
+        type="button"
+        class="inline-flex items-center gap-2 rounded-xl border border-borderSubtle bg-surface/80 hover:border-rose-500/40 hover:bg-rose-950/20 px-4 py-2 text-xs font-semibold text-slateMuted hover:text-rose-300 transition active:scale-95"
+      >
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        Reset Month
+      </button>
+      <p class="text-[11px] text-slate-600">
+        All progress is saved automatically on this device.
+      </p>
+    </footer>
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No native confirm/alert) -->
+  <div
+    id="resetModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="resetModalTitle"
+  >
+    <div class="modal-animate w-full max-w-xs rounded-2xl bg-surface border border-borderSubtle p-5 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="resetModalTitle" class="text-base font-bold text-crispWhite">
+          Reset Month?
+        </h3>
+        <p class="text-sm text-slateMuted leading-relaxed">
+          This will clear all recorded study hours for days 01 to 31. This action cannot be undone.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          id="cancelResetBtn"
+          type="button"
+          class="rounded-xl border border-borderSubtle bg-[#0e1419] hover:bg-surfaceHover py-2.5 text-sm font-semibold text-slate-300 transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmResetBtn"
+          type="button"
+          class="rounded-xl bg-rose-600 hover:bg-rose-500 py-2.5 text-sm font-bold text-white transition"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Notification -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 rounded-full border border-emerald-500/40 bg-[#0e1815] px-4 py-2 text-xs font-semibold text-emerald-300 shadow-lg shadow-black/50 transition-all duration-200"
+  >
+    Saved
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'my_study_tracker_data_v1';
+      const TOTAL_DAYS = 31;
+
+      // Application State
+      let studyData = loadData();
+      let selectedDay = 1;
+      let chartInstance = null;
+      let toastTimer = null;
+
+      // DOM References
+      const totalHoursEl = document.getElementById('totalHoursValue');
+      const daysRecordedEl = document.getElementById('daysRecordedValue');
+      const selectedDayBadgeEl = document.getElementById('selectedDayBadge');
+      const editorDayLabelEl = document.getElementById('editorDayLabel');
+      const hoursInputEl = document.getElementById('hoursInput');
+      const hoursSliderEl = document.getElementById('hoursSlider');
+      const saveHoursBtn = document.getElementById('saveHoursBtn');
+      const clearDayBtn = document.getElementById('clearDayBtn');
+      const daysGridEl = document.getElementById('daysGrid');
+      const presetButtons = document.querySelectorAll('.preset-btn');
+
+      // Modal References
+      const resetMonthBtn = document.getElementById('resetMonthBtn');
+      const resetModal = document.getElementById('resetModal');
+      const cancelResetBtn = document.getElementById('cancelResetBtn');
+      const confirmResetBtn = document.getElementById('confirmResetBtn');
+      const toastEl = document.getElementById('toast');
+
+      /**
+       * Load data from localStorage or initialize with Day 01 = 6 hours.
+       */
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === TOTAL_DAYS) {
+              return parsed.map((val) => clampHours(val));
+            }
+          }
+        } catch (err) {
+          console.error('Failed to read study data from localStorage:', err);
+        }
+        // Default initial state matching the preview screenshot
+        const initial = Array(TOTAL_DAYS).fill(0);
+        initial[0] = 6; // Day 01 initialized with 6 hours
+        saveData(initial);
+        return initial;
+      }
+
+      /**
+       * Persist study hours array to localStorage.
+       */
+      function saveData(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          console.error('Failed to save study data to localStorage:', err);
+        }
+      }
+
+      /**
+       * Clamp hours between 0 and 24 in 0.5 increments.
+       */
+      function clampHours(val) {
+        const num = parseFloat(val);
+        if (Number.isNaN(num)) return 0;
+        const clamped = Math.min(24, Math.max(0, num));
+        return Math.round(clamped * 2) / 2;
+      }
+
+      /**
+       * Format number cleanly (e.g., 6 -> "6", 6.5 -> "6.5").
+       */
+      function formatHoursNumber(val) {
+        return Number.isInteger(val) ? String(val) : val.toFixed(1);
+      }
+
+      /**
+       * Pad day number to 2 digits (e.g., 1 -> "01").
+       */
+      function padDay(day) {
+        return String(day).padStart(2, '0');
+      }
+
+      /**
+       * Show brief toast feedback.
+       */
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-4');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-4');
+        }, 1800);
+      }
+
+      /**
+       * Update summary cards (Total study hours & Days recorded).
+       */
+      function updateSummary() {
+        const totalHours = studyData.reduce((sum, h) => sum + h, 0);
+        const daysRecorded = studyData.filter((h) => h > 0).length;
+
+        totalHoursEl.textContent = `${formatHoursNumber(totalHours)} h`;
+        daysRecordedEl.textContent = `${daysRecorded} / ${TOTAL_DAYS}`;
+      }
+
+      /**
+       * Render the 7-column day selector grid (01 - 31).
+       */
+      function renderGrid() {
+        daysGridEl.innerHTML = '';
+
+        for (let day = 1; day <= TOTAL_DAYS; day++) {
+          const hours = studyData[day - 1];
+          const isSelected = day === selectedDay;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `Day ${padDay(day)}, ${hours} hours`);
+          btn.setAttribute('aria-pressed', String(isSelected));
+
+          // Styling based on selected and recorded states
+          let classes =
+            'flex flex-col items-center justify-center rounded-xl py-2.5 px-1 transition-all duration-150 active:scale-95 border ';
+
+          if (isSelected) {
+            classes +=
+              'bg-sky-500/15 border-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.2)] text-white';
+          } else if (hours > 0) {
+            classes +=
+              'bg-emerald-950/35 border-emerald-500/35 hover:border-emerald-400/60 text-crispWhite';
+          } else {
+            classes +=
+              'bg-[#161e25] border-borderSubtle hover:border-slate-600 text-crispWhite';
+          }
+
+          btn.className = classes;
+
+          const dayLabel = document.createElement('span');
+          dayLabel.className = 'text-sm font-bold leading-tight';
+          dayLabel.textContent = padDay(day);
+
+          const hourLabel = document.createElement('span');
+          hourLabel.className = `text-[11px] font-semibold mt-0.5 leading-tight ${
+            hours > 0
+              ? isSelected
+                ? 'text-sky-300'
+                : 'text-emerald-400'
+              : 'text-slate-500'
+          }`;
+          hourLabel.textContent = hours > 0 ? `${formatHoursNumber(hours)}h` : '-';
+
+          btn.appendChild(dayLabel);
+          btn.appendChild(hourLabel);
+
+          btn.addEventListener('click', () => {
+            selectDay(day);
+          });
+
+          daysGridEl.appendChild(btn);
+        }
+      }
+
+      /**
+       * Sync the editor panel with the currently selected day.
+       */
+      function syncEditor() {
+        const hours = studyData[selectedDay - 1];
+        const padded = padDay(selectedDay);
+        selectedDayBadgeEl.textContent = `DAY ${padded}`;
+        editorDayLabelEl.textContent = `Editing Day ${padded}`;
+        hoursInputEl.value = formatHoursNumber(hours);
+        hoursSliderEl.value = String(hours);
+      }
+
+      /**
+       * Select a day, update UI, and highlight point on chart.
+       */
+      function selectDay(day) {
+        selectedDay = day;
+        syncEditor();
+        renderGrid();
+        updateChart();
+      }
+
+      /**
+       * Commit hours for the selected day.
+       */
+      function setDayHours(day, rawHours, notify = true) {
+        const cleanHours = clampHours(rawHours);
+        studyData[day - 1] = cleanHours;
+        saveData(studyData);
+
+        hoursInputEl.value = formatHoursNumber(cleanHours);
+        hoursSliderEl.value = String(cleanHours);
+
+        updateSummary();
+        renderGrid();
+        updateChart();
+
+        if (notify) {
+          showToast(`Day ${padDay(day)} set to ${formatHoursNumber(cleanHours)}h`);
+        }
+      }
+
+      /**
+       * Initialize Chart.js line graph.
+       */
+      function initChart() {
+        const ctx = document.getElementById('studyChart').getContext('2d');
+        const labels = Array.from({ length: TOTAL_DAYS }, (_, i) => String(i + 1));
+
+        chartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Study Hours',
+                data: [...studyData],
+                borderColor: '#22c55e',
+                borderWidth: 2.5,
+                tension: 0.15,
+                fill: true,
+                backgroundColor: (context) => {
+                  const chart = context.chart;
+                  const { ctx: c, chartArea } = chart;
+                  if (!chartArea) return 'rgba(34, 197, 94, 0.08)';
+                  const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                  gradient.addColorStop(0, 'rgba(34, 197, 94, 0.22)');
+                  gradient.addColorStop(1, 'rgba(34, 197, 94, 0.0)');
+                  return gradient;
+                },
+                pointRadius: (ctx) => (ctx.dataIndex === selectedDay - 1 ? 6 : 3.2),
+                pointHoverRadius: 7,
+                pointBackgroundColor: (ctx) =>
+                  ctx.dataIndex === selectedDay - 1 ? '#bae6fd' : '#0b1014',
+                pointBorderColor: (ctx) =>
+                  ctx.dataIndex === selectedDay - 1 ? '#ffffff' : '#22c55e',
+                pointBorderWidth: (ctx) => (ctx.dataIndex === selectedDay - 1 ? 2.5 : 2),
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+              duration: 450,
+              easing: 'easeOutQuart',
+            },
+            interaction: {
+              mode: 'index',
+              intersect: false,
+            },
+            onClick: (_event, elements) => {
+              if (elements.length > 0) {
+                const clickedDay = elements[0].index + 1;
+                selectDay(clickedDay);
+              }
+            },
+            plugins: {
+              legend: {
+                display: false,
+              },
+              tooltip: {
+                backgroundColor: '#12191f',
+                titleColor: '#f8fafc',
+                bodyColor: '#22c55e',
+                borderColor: '#1f2a33',
+                borderWidth: 1,
+                padding: 10,
+                cornerRadius: 10,
+                displayColors: false,
+                callbacks: {
+                  title: (items) => `Day ${padDay(Number(items[0].label))}`,
+                  label: (item) => `${formatHoursNumber(item.parsed.y)} hours studied`,
+                },
+              },
+            },
+            scales: {
+              y: {
+                min: 0,
+                max: 24,
+                ticks: {
+                  stepSize: 4,
+                  color: '#94a3b8',
+                  font: {
+                    family: 'Inter, sans-serif',
+                    size: 11,
+                  },
+                  padding: 8,
+                },
+                grid: {
+                  color: 'rgba(148, 163, 184, 0.14)',
+                  borderDash: [4, 4],
+                  drawBorder: false,
+                },
+                border: {
+                  display: false,
+                },
+              },
+              x: {
+                ticks: {
+                  color: '#94a3b8',
+                  font: {
+                    family: 'Inter, sans-serif',
+                    size: 10,
+                  },
+                  maxRotation: 0,
+                  autoSkip: false,
+                  callback: function (_value, index) {
+                    const dayNum = index + 1;
+                    // Show odd days (1, 3, 5 ... 31) matching the screenshot
+                    return dayNum % 2 === 1 ? dayNum : '';
+                  },
+                },
+                grid: {
+                  display: false,
+                },
+                border: {
+                  display: false,
+                },
+              },
+            },
+          },
+        });
+      }
+
+      /**
+       * Update chart data & active point highlight.
+       */
+      function updateChart() {
+        if (!chartInstance) return;
+        chartInstance.data.datasets[0].data = [...studyData];
+        chartInstance.update();
+      }
+
+      // --- Event Listeners ---
+
+      // Slider input updates numeric box live
+      hoursSliderEl.addEventListener('input', (e) => {
+        hoursInputEl.value = formatHoursNumber(clampHours(e.target.value));
+      });
+
+      // Numeric input updates slider live
+      hoursInputEl.addEventListener('input', (e) => {
+        const val = clampHours(e.target.value);
+        hoursSliderEl.value = String(val);
+      });
+
+      // Enter key inside numeric input saves hours
+      hoursInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          setDayHours(selectedDay, hoursInputEl.value, true);
+        }
+      });
+
+      // Save Hours button
+      saveHoursBtn.addEventListener('click', () => {
+        setDayHours(selectedDay, hoursInputEl.value, true);
+      });
+
+      // Clear Day button
+      clearDayBtn.addEventListener('click', () => {
+        setDayHours(selectedDay, 0, true);
+      });
+
+      // Quick Preset buttons (0h, 2h, 4h, 6h, 8h)
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.preset);
+          setDayHours(selectedDay, val, true);
+        });
+      });
+
+      // Reset Month Modal open/close/confirm
+      resetMonthBtn.addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+
+      function closeResetModal() {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      }
+
+      cancelResetBtn.addEventListener('click', closeResetModal);
+
+      resetModal.addEventListener('click', (e) => {
+        if (e.target === resetModal) {
+          closeResetModal();
+        }
+      });
+
+      confirmResetBtn.addEventListener('click', () => {
+        studyData = Array(TOTAL_DAYS).fill(0);
+        saveData(studyData);
+        selectedDay = 1;
+        syncEditor();
+        updateSummary();
+        renderGrid();
+        updateChart();
+        closeResetModal();
+        showToast('Month reset successfully');
+      });
+
+      // Initialize app on window load
+      window.addEventListener('DOMContentLoaded', () => {
+        updateSummary();
+        syncEditor();
+        renderGrid();
+        initChart();
+      });
+    })();
+  </script>
+</body>
+</html>
